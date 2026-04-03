@@ -81,6 +81,7 @@ function cancel(id: string): Sale | null {
   const idx = sales.findIndex((s) => s.id === id);
   if (idx === -1) return null;
   sales[idx].status = 'cancelada';
+  sales[idx].cancelledAt = new Date().toISOString();
   save(sales);
   return sales[idx];
 }

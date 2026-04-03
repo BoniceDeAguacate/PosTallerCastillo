@@ -1,7 +1,9 @@
 import { useState, useMemo } from 'react';
-import { Plus, Pencil, ToggleLeft, ToggleRight, Shield, ShieldCheck, Eye } from 'lucide-react';
+import { Plus, Pencil, ToggleLeft, ToggleRight, Shield, ShieldCheck, Eye, Trash2 } from 'lucide-react';
 import { Modal }          from '../components/ui/Modal';
+import { ConfirmDialog }  from '../components/ui/ConfirmDialog';
 import { EmptyState }     from '../components/ui/EmptyState';
+import { useAuth }        from '../context/AuthContext';
 import { authService }    from '../services/authService';
 import { ROLE_LABELS }    from '../mocks/users.mock';
 import type { User, UserRole } from '../types';
@@ -30,11 +32,13 @@ const ROLE_BADGE: Record<UserRole, string> = {
 };
 
 export function UsersPage() {
+  const { hasRole } = useAuth();
   const [users, setUsers] = useState<User[]>(() => authService.getAllUsers());
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing]     = useState<User | null>(null);
   const [form, setForm]           = useState<UserFormData>(EMPTY);
   const [formError, setFormError] = useState('');
+  const [deleteConfirm, setDeleteConfirm] = useState<User | null>(null);
 
   const allUsers = useMemo(() => authService.getAllUsers(), [users]);
 
@@ -49,6 +53,12 @@ export function UsersPage() {
   function handleToggle(id: string) {
     authService.toggleUserActive(id);
     setUsers(authService.getAllUsers());
+  }
+
+  function handleDelete(id: string) {
+    authService.deleteUser(id);
+    setUsers(authService.getAllUsers());
+    setDeleteConfirm(null);
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -142,6 +152,15 @@ export function UsersPage() {
                       >
                         {u.active ? <ToggleRight size={13} /> : <ToggleLeft size={13} />}
                       </button>
+                      {hasRole(['admin']) && (
+                        <button
+                          onClick={() => setDeleteConfirm(u)}
+                          className="btn-sm btn bg-red-50 text-red-600 border border-red-200 hover:bg-red-100"
+                          title="Eliminar"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -193,6 +212,17 @@ export function UsersPage() {
           </div>
         </form>
       </Modal>
+
+      {hasRole(['admin']) && (
+        <ConfirmDialog
+          open={deleteConfirm !== null}
+          title="Eliminar usuario"
+          message={`¿Estás seguro de que deseas eliminar al usuario "${deleteConfirm?.username}"? Esta acción no se puede deshacer.`}
+          confirmLabel="Eliminar"
+          onConfirm={() => deleteConfirm && handleDelete(deleteConfirm.id)}
+          onCancel={() => setDeleteConfirm(null)}
+        />
+      )}
     </div>
   );
 }

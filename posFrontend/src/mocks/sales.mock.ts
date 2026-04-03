@@ -31,6 +31,7 @@ export const MOCK_SALES: Sale[] = [
     cashSessionId: 'cs-001',
     createdBy: 'cajero',
     createdAt: '2024-11-15T10:30:00.000Z',
+    cancelledAt: null,
     notes: '',
   },
   {
@@ -63,6 +64,7 @@ export const MOCK_SALES: Sale[] = [
     cashSessionId: 'cs-001',
     createdBy: 'cajero',
     createdAt: '2024-11-15T12:00:00.000Z',
+    cancelledAt: null,
     notes: 'Cliente pidió comprobante.',
   },
   {
@@ -87,6 +89,7 @@ export const MOCK_SALES: Sale[] = [
     cashSessionId: 'cs-002',
     createdBy: 'admin',
     createdAt: '2024-11-20T09:15:00.000Z',
+    cancelledAt: null,
     notes: '',
   },
   {
@@ -127,6 +130,7 @@ export const MOCK_SALES: Sale[] = [
     cashSessionId: 'cs-002',
     createdBy: 'cajero',
     createdAt: '2024-11-22T14:45:00.000Z',
+    cancelledAt: null,
     notes: 'Transferencia confirmada.',
   },
   {
@@ -151,6 +155,7 @@ export const MOCK_SALES: Sale[] = [
     cashSessionId: null,
     createdBy: 'admin',
     createdAt: '2024-12-05T11:00:00.000Z',
+    cancelledAt: null,
     notes: '',
   },
 ];

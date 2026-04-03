@@ -6,7 +6,7 @@ import type { Sale, DailySummary, ReportFilters } from '../types';
 import { salesService } from './salesService';
 
 function filterSales(filters: ReportFilters): Sale[] {
-  let sales = salesService.getAll().filter((s) => s.status === 'completada');
+  let sales = salesService.getAll();
 
   if (filters.dateFrom) {
     sales = sales.filter((s) => s.createdAt >= filters.dateFrom);
@@ -27,7 +27,7 @@ function filterSales(filters: ReportFilters): Sale[] {
 }
 
 function getDailySummary(filters: ReportFilters): DailySummary[] {
-  const sales = filterSales(filters);
+  const sales = filterSales(filters).filter((s) => s.status === 'completada');
   const map   = new Map<string, DailySummary>();
 
   for (const sale of sales) {
@@ -48,7 +48,7 @@ function getDailySummary(filters: ReportFilters): DailySummary[] {
 }
 
 function getTotals(filters: ReportFilters) {
-  const sales = filterSales(filters);
+  const sales = filterSales(filters).filter((s) => s.status === 'completada');
   return {
     count:           sales.length,
     totalAmount:     sales.reduce((a, s) => a + s.total, 0),

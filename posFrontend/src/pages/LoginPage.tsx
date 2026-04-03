@@ -108,14 +108,14 @@ export function LoginPage() {
           </form>
 
           {/* Credenciales de demo */}
-          <div className="mt-6 p-4 bg-blue-50 rounded-xl border border-blue-100">
+          {/* <div className="mt-6 p-4 bg-blue-50 rounded-xl border border-blue-100">
             <p className="text-xs font-semibold text-blue-700 mb-2">Credenciales de prueba</p>
             <div className="space-y-1 text-xs text-blue-600 font-mono">
               <p>admin / admin123 — Administrador</p>
               <p>cajero / cajero123 — Cajero</p>
               <p>consulta / consulta123 — Consulta</p>
             </div>
-          </div>
+          </div> */}
         </div>
 
         <p className="text-center text-xs text-gray-400 mt-6">

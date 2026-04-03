@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { Landmark, Lock, Unlock, ArrowDownCircle, ArrowUpCircle, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Modal }       from '../components/ui/Modal';
 import { EmptyState }  from '../components/ui/EmptyState';
@@ -15,10 +15,12 @@ export function CashPage() {
   const [sessions,   setSessions]   = useState<CashSession[]>(() => cashService.getSessions());
   const [movements,  setMovements]  = useState<CashMovement[]>(() => cashService.getMovements());
   const [activeSession, setActive]  = useState(() => cashService.getActiveSession());
+  const [selectedSessionId, setSelectedSessionId] = useState('');
 
   const [openModal,  setOpenModal]  = useState(false);
   const [closeModal, setCloseModal] = useState(false);
   const [moveModal,  setMoveModal]  = useState(false);
+  const [pastMovementsModal, setPastMovementsModal] = useState(false);
   const [moveType,   setMoveType]   = useState<'ingreso' | 'egreso'>('ingreso');
 
   const [openAmt,    setOpenAmt]    = useState('');
@@ -46,6 +48,33 @@ export function CashPage() {
   );
 
   const activeTotalSales = activeSales.reduce((a, s) => a + s.total, 0);
+
+  const closedSessions = useMemo(
+    () => sessions.filter((s) => s.status === 'cerrada'),
+    [sessions],
+  );
+
+  useEffect(() => {
+    if (closedSessions.length === 0) {
+      setSelectedSessionId('');
+      return;
+    }
+
+    const exists = closedSessions.some((s) => s.id === selectedSessionId);
+    if (!exists) {
+      setSelectedSessionId(closedSessions[0].id);
+    }
+  }, [closedSessions, selectedSessionId]);
+
+  const selectedPastSession = useMemo(
+    () => closedSessions.find((s) => s.id === selectedSessionId) ?? null,
+    [closedSessions, selectedSessionId],
+  );
+
+  const selectedPastMovements = useMemo(
+    () => selectedPastSession ? movements.filter((m) => m.sessionId === selectedPastSession.id) : [],
+    [movements, selectedPastSession],
+  );
 
   function handleOpen(e: React.FormEvent) {
     e.preventDefault();
@@ -218,7 +247,7 @@ export function CashPage() {
         <div className="px-5 py-4 border-b border-gray-100">
           <h3 className="font-semibold text-gray-800">Historial de sesiones</h3>
         </div>
-        {sessions.filter((s) => s.status === 'cerrada').length === 0 ? (
+        {closedSessions.length === 0 ? (
           <EmptyState message="No hay sesiones cerradas." />
         ) : (
           <table className="table-base">
@@ -231,10 +260,11 @@ export function CashPage() {
                 <th>Monto real</th>
                 <th>Diferencia</th>
                 <th>Operador</th>
+                <th className="text-right">Acción</th>
               </tr>
             </thead>
             <tbody>
-              {sessions.filter((s) => s.status === 'cerrada').map((s) => (
+              {closedSessions.map((s) => (
                 <tr key={s.id}>
                   <td className="text-xs text-gray-500">{formatDateTime(s.openedAt)}</td>
                   <td className="text-xs text-gray-500">{s.closedAt ? formatDateTime(s.closedAt) : '—'}</td>
@@ -249,6 +279,20 @@ export function CashPage() {
                     )}
                   </td>
                   <td className="text-gray-500 text-xs">{s.openedBy}</td>
+                  <td>
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        className="btn-secondary btn-sm"
+                        onClick={() => {
+                          setSelectedSessionId(s.id);
+                          setPastMovementsModal(true);
+                        }}
+                      >
+                        Ver movimientos
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -341,6 +385,72 @@ export function CashPage() {
             </button>
           </div>
         </form>
+      </Modal>
+
+      {/* Modal: Movimientos por corte anterior */}
+      <Modal
+        open={pastMovementsModal}
+        title="Movimientos del corte"
+        onClose={() => setPastMovementsModal(false)}
+        size="lg"
+      >
+        <div className="p-6 space-y-4">
+          {!selectedPastSession ? (
+            <EmptyState message="Selecciona una sesión desde la columna Acción para consultar sus movimientos." />
+          ) : closedSessions.length === 0 ? (
+            <EmptyState message="No hay cortes anteriores para consultar movimientos." />
+          ) : (
+            <>
+              <div className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm">
+                <p className="text-gray-500">Sesión seleccionada</p>
+                <p className="font-medium text-gray-800">
+                  {`${formatDateTime(selectedPastSession.openedAt)} → ${selectedPastSession.closedAt ? formatDateTime(selectedPastSession.closedAt) : 'Sin cierre'}`}
+                </p>
+              </div>
+
+              {selectedPastMovements.length === 0 ? (
+                <EmptyState message="La sesión seleccionada no tiene movimientos registrados." />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="table-base">
+                    <thead>
+                      <tr>
+                        <th>Tipo</th>
+                        <th>Concepto</th>
+                        <th>Monto</th>
+                        <th>Usuario</th>
+                        <th>Hora</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {selectedPastMovements.map((m) => (
+                        <tr key={m.id}>
+                          <td>
+                            <span className={m.type === 'ingreso' ? 'badge-green' : 'badge-red'}>
+                              {m.type === 'ingreso' ? '↓ Ingreso' : '↑ Egreso'}
+                            </span>
+                          </td>
+                          <td className="text-gray-700">{m.concept}</td>
+                          <td className={`font-semibold ${m.type === 'ingreso' ? 'text-green-700' : 'text-red-600'}`}>
+                            {m.type === 'egreso' ? '−' : '+'}{formatCurrency(m.amount)}
+                          </td>
+                          <td className="text-gray-500">{m.createdBy}</td>
+                          <td className="text-xs text-gray-400">{formatDateTime(m.createdAt)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          )}
+
+          <div className="flex justify-end">
+            <button type="button" className="btn-secondary" onClick={() => setPastMovementsModal(false)}>
+              Cerrar
+            </button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

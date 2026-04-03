@@ -72,6 +72,7 @@ export interface Sale {
   cashSessionId: string | null;
   createdBy: string; // username del responsable
   createdAt: string;
+  cancelledAt: string | null; // fecha/hora de cancelación
   notes: string;
 }
 

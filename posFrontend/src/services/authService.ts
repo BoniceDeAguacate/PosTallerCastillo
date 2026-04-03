@@ -91,6 +91,14 @@ function toggleUserActive(id: string): User | null {
   return users[idx];
 }
 
+function deleteUser(id: string): boolean {
+  const users = getUsers();
+  const filtered = users.filter((u) => u.id !== id);
+  if (filtered.length === users.length) return false;
+  saveUsers(filtered);
+  return true;
+}
+
 export const authService = {
   login,
   logout,
@@ -99,4 +107,5 @@ export const authService = {
   createUser,
   updateUser,
   toggleUserActive,
+  deleteUser,
 };

@@ -1,12 +1,24 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Printer, ArrowLeft, AlertTriangle } from 'lucide-react';
-import { salesService }   from '../services/salesService';
+import { Printer, ArrowLeft, AlertTriangle, X, Clock } from 'lucide-react';
+import { ConfirmDialog }  from '../components/ui/ConfirmDialog';
+import { useAuth }       from '../context/AuthContext';
+import { salesService }  from '../services/salesService';
 import { formatCurrency, formatDateTime, paymentLabel } from '../utils/format';
 
 export function TicketPage() {
   const { id } = useParams<{ id: string }>();
-  const sale   = useMemo(() => (id ? salesService.getById(id) : null), [id]);
+  const { hasRole } = useAuth();
+  const [sale, setSale] = useState(() => (id ? salesService.getById(id) : null));
+  const [cancelConfirm, setCancelConfirm] = useState(false);
+
+  function handleCancel() {
+    if (sale) {
+      salesService.cancel(sale.id);
+      setSale(salesService.getById(sale.id));
+      setCancelConfirm(false);
+    }
+  }
 
   if (!sale) {
     return (
@@ -21,13 +33,28 @@ export function TicketPage() {
   return (
     <div className="max-w-sm mx-auto space-y-4">
       {/* Controles (no se imprimen) */}
-      <div className="no-print flex items-center justify-between">
+      <div className="no-print flex items-center justify-between gap-2">
         <Link to={-1 as never} className="btn-secondary btn-sm">
           <ArrowLeft size={14} /> Regresar
         </Link>
-        <button onClick={() => window.print()} className="btn-primary btn-sm">
-          <Printer size={14} /> Imprimir ticket
-        </button>
+        <div className="flex gap-2">
+          {sale.status === 'completada' && hasRole(['admin']) && (
+            <button
+              onClick={() => setCancelConfirm(true)}
+              className="btn-danger btn-sm"
+            >
+              <X size={14} /> Cancelar venta
+            </button>
+          )}
+          {sale.status === 'cancelada' && (
+            <span className="badge badge-red inline-flex items-center gap-1">
+              <AlertTriangle size={12} /> Venta cancelada
+            </span>
+          )}
+          <button onClick={() => window.print()} className="btn-primary btn-sm">
+            <Printer size={14} /> Imprimir ticket
+          </button>
+        </div>
       </div>
 
       {/* Ticket */}
@@ -112,6 +139,16 @@ export function TicketPage() {
           </div>
         )}
 
+        {/* Cancelación */}
+        {sale.status === 'cancelada' && sale.cancelledAt && (
+          <div className="border-t border-dashed border-gray-300 pt-3 mb-3 text-red-600">
+            <p className="flex items-center gap-1 text-xs">
+              <Clock size={12} />
+              Venta cancelada: {formatDateTime(sale.cancelledAt)}
+            </p>
+          </div>
+        )}
+
         {/* Pie */}
         <div className="border-t border-dashed border-gray-300 pt-3 text-center text-gray-400">
           <p>Gracias por su preferencia</p>
@@ -119,6 +156,17 @@ export function TicketPage() {
           <p className="mt-2 text-gray-300">— Taller Castillo POS —</p>
         </div>
       </div>
+
+      {/* Confirm Dialog para cancelar venta */}
+      <ConfirmDialog
+        open={cancelConfirm}
+        title="Cancelar venta"
+        message={`¿Estás seguro de que deseas cancelar la venta ${sale.folio}? Esta acción no se puede deshacer.`}
+        confirmLabel="Cancelar venta"
+        onConfirm={handleCancel}
+        onCancel={() => setCancelConfirm(false)}
+        variant="danger"
+      />
     </div>
   );
 }

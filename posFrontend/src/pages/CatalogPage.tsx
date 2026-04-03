@@ -1,7 +1,9 @@
 import { useState, useMemo } from 'react';
-import { Plus, Search, Pencil, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Plus, Search, Pencil, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react';
 import { Modal }        from '../components/ui/Modal';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { EmptyState }   from '../components/ui/EmptyState';
+import { useAuth }      from '../context/AuthContext';
 import { catalogService } from '../services/catalogService';
 import { CATALOG_CATEGORIES } from '../mocks/catalog.mock';
 import type { CatalogItem, CatalogItemForm, CatalogItemType } from '../types';
@@ -13,6 +15,7 @@ const EMPTY_FORM: CatalogItemForm = {
 };
 
 export function CatalogPage() {
+  const { hasRole } = useAuth();
   const [items, setItems]         = useState<CatalogItem[]>(() => catalogService.getAll());
   const [search, setSearch]       = useState('');
   const [filterType, setFilterType]   = useState<CatalogItemType | ''>('');
@@ -21,6 +24,7 @@ export function CatalogPage() {
   const [editing, setEditing]         = useState<CatalogItem | null>(null);
   const [form, setForm]               = useState<CatalogItemForm>(EMPTY_FORM);
   const [formError, setFormError]     = useState('');
+  const [deleteConfirm, setDeleteConfirm] = useState<CatalogItem | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -52,6 +56,12 @@ export function CatalogPage() {
   function handleToggle(id: string) {
     catalogService.toggleActive(id);
     setItems(catalogService.getAll());
+  }
+
+  function handleDelete(id: string) {
+    catalogService.remove(id);
+    setItems(catalogService.getAll());
+    setDeleteConfirm(null);
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -165,6 +175,15 @@ export function CatalogPage() {
                         >
                           {item.active ? <ToggleRight size={13} /> : <ToggleLeft size={13} />}
                         </button>
+                        {hasRole(['admin']) && (
+                          <button
+                            onClick={() => setDeleteConfirm(item)}
+                            className="btn-sm btn bg-red-50 text-red-600 border border-red-200 hover:bg-red-100"
+                            title="Eliminar"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -243,6 +262,17 @@ export function CatalogPage() {
           </div>
         </form>
       </Modal>
+
+      {hasRole(['admin']) && (
+        <ConfirmDialog
+          open={deleteConfirm !== null}
+          title="Eliminar item"
+          message={`¿Estás seguro de que deseas eliminar "${deleteConfirm?.name}"? Esta acción no se puede deshacer.`}
+          confirmLabel="Eliminar"
+          onConfirm={() => deleteConfirm && handleDelete(deleteConfirm.id)}
+          onCancel={() => setDeleteConfirm(null)}
+        />
+      )}
     </div>
   );
 }
